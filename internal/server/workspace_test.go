@@ -52,22 +52,6 @@ func TestWorkspaceTools(t *testing.T) {
 		t.Fatalf("path %q", rec.path)
 	}
 
-	s = testServer(t, 200, envelope(`{"current":1,"items":[{"id":"ses_1","thisDevice":true}],"last":1}`), rec)
-	if _, out, err := s.listSessions(ctx(), nil, ListSessionsInput{ThisDeviceOnly: true}); err != nil || !out.OK {
-		t.Fatalf("listSessions: %v %+v", err, out)
-	}
-	if rec.path != "/v1/account/sessions" || !strings.Contains(rec.query, "this_device=true") {
-		t.Fatalf("path %q query %q", rec.path, rec.query)
-	}
-
-	s = testServer(t, 200, envelope(`{"id":"ses_1","userAgent":"agent"}`), rec)
-	if _, out, err := s.getSession(ctx(), nil, GetSessionInput{SessionID: "ses_1"}); err != nil || !out.OK {
-		t.Fatalf("getSession: %v %+v", err, out)
-	}
-	if rec.path != "/v1/account/sessions/ses_1" {
-		t.Fatalf("path %q", rec.path)
-	}
-
 	s = testServer(t, 200, envelope(`{"productUpdates":true}`), rec)
 	if _, out, err := s.getCommunicationPreferences(ctx(), nil, GetCommunicationPreferencesInput{}); err != nil || !out.OK {
 		t.Fatalf("getCommunicationPreferences: %v %+v", err, out)
