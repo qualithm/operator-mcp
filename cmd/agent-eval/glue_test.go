@@ -68,7 +68,7 @@ func TestClaim(t *testing.T) {
 	defer srv.Close()
 
 	p := &httpProvisioner{baseURL: srv.URL + "/", http: srv.Client()}
-	cred, err := p.claim(context.Background(), "qmc_code", "agent-eval")
+	cred, err := p.claim(context.Background(), "qm_clm_code", "agent-eval")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestClaimFailures(t *testing.T) {
 	}))
 	defer srv.Close()
 	p := &httpProvisioner{baseURL: srv.URL, http: srv.Client()}
-	_, err := p.claim(context.Background(), "qmc_bad", "agent-eval")
+	_, err := p.claim(context.Background(), "qm_clm_bad", "agent-eval")
 	if err == nil || !strings.Contains(err.Error(), "Invalid or expired claim code") {
 		t.Fatalf("err = %v", err)
 	}
@@ -96,13 +96,13 @@ func TestClaimFailures(t *testing.T) {
 	}))
 	defer srv2.Close()
 	p = &httpProvisioner{baseURL: srv2.URL, http: srv2.Client()}
-	if _, err := p.claim(context.Background(), "qmc_bad", "agent-eval"); err == nil {
+	if _, err := p.claim(context.Background(), "qm_clm_bad", "agent-eval"); err == nil {
 		t.Fatal("want decode error")
 	}
 
 	// An unreachable endpoint errors instead of hanging.
 	p = &httpProvisioner{baseURL: "http://127.0.0.1:1", http: &http.Client{Timeout: time.Second}}
-	if _, err := p.claim(context.Background(), "qmc_bad", "agent-eval"); err == nil {
+	if _, err := p.claim(context.Background(), "qm_clm_bad", "agent-eval"); err == nil {
 		t.Fatal("want transport error")
 	}
 }
@@ -156,7 +156,7 @@ func TestConnectMCPServer(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	tools, cleanup, err := connectMCPServer(ctx, bin, []string{"QUALITHM_API_TOKEN=qmt_selector.verifier"})
+	tools, cleanup, err := connectMCPServer(ctx, bin, []string{"QUALITHM_API_TOKEN=qm_tok_selector.verifier"})
 	if err != nil {
 		t.Fatal(err)
 	}

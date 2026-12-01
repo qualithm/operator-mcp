@@ -73,18 +73,18 @@ func TestMembersTools(t *testing.T) {
 	}
 
 	s = testServer(t, 200, envelope(`{"invite":{"id":"ivt_5"},"forCaller":true}`), rec)
-	if _, out, err := s.lookupInvite(ctx(), nil, LookupInviteInput{Token: "qmi_abc"}); err != nil || !out.OK {
+	if _, out, err := s.lookupInvite(ctx(), nil, LookupInviteInput{Token: "qm_ivt_abc"}); err != nil || !out.OK {
 		t.Fatalf("lookupInvite: %v %+v", err, out)
 	}
-	if rec.path != "/v1/invites/lookup" || !strings.Contains(rec.body, `"token":"qmi_abc"`) {
+	if rec.path != "/v1/invites/lookup" || !strings.Contains(rec.body, `"token":"qm_ivt_abc"`) {
 		t.Fatalf("request %s body=%q", rec.path, rec.body)
 	}
 
 	s = testServer(t, 201, envelope(`{"id":"mem_6","status":"active"}`), rec)
-	if _, out, err := s.acceptInvite(ctx(), nil, AcceptInviteInput{Token: "qmi_abc"}); err != nil || !out.OK {
+	if _, out, err := s.acceptInvite(ctx(), nil, AcceptInviteInput{Token: "qm_ivt_abc"}); err != nil || !out.OK {
 		t.Fatalf("acceptInvite: %v %+v", err, out)
 	}
-	if rec.method != http.MethodPost || rec.path != "/v1/invites/accept" || !strings.Contains(rec.body, `"token":"qmi_abc"`) {
+	if rec.method != http.MethodPost || rec.path != "/v1/invites/accept" || !strings.Contains(rec.body, `"token":"qm_ivt_abc"`) {
 		t.Fatalf("request %s %s body=%q", rec.method, rec.path, rec.body)
 	}
 

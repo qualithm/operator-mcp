@@ -20,7 +20,7 @@ results.
   intended request is reported without being sent.
 - **Stable error codes** — failures carry a code mirroring the CLI's exit-code contract (`auth`,
   `not_found`, `conflict`, `rate_limited`, `unavailable`, `api`, `error`).
-- **Bearer auth** — authenticates with a member API token (prefix `qmt_`).
+- **Bearer auth** — authenticates with a member API token (prefix `qm_tok_`).
 
 ## Installation
 
@@ -36,13 +36,13 @@ docker pull ghcr.io/qualithm/operator-mcp:latest
 
 ## Quick Start
 
-The server authenticates with a member API token (prefix `qmt_`). Provide it via `--token` or the
+The server authenticates with a member API token (prefix `qm_tok_`). Provide it via `--token` or the
 `QUALITHM_API_TOKEN` environment variable; point at an environment with `--url` or
 `QUALITHM_API_URL` (defaults to `https://api.qualithm.com`). It speaks the Model Context Protocol
 over stdio.
 
 ```bash
-export QUALITHM_API_TOKEN=qmt_...
+export QUALITHM_API_TOKEN=qm_tok_...
 qualithm-mcp
 ```
 
@@ -54,7 +54,7 @@ Register it with an MCP-capable agent, for example:
     "qualithm-operator": {
       "command": "qualithm-mcp",
       "env": {
-        "QUALITHM_API_TOKEN": "qmt_..."
+        "QUALITHM_API_TOKEN": "qm_tok_..."
       }
     }
   }
@@ -64,7 +64,7 @@ Register it with an MCP-capable agent, for example:
 | Flag        | Env                  | Description                              |
 | ----------- | -------------------- | ---------------------------------------- |
 | `--url`     | `QUALITHM_API_URL`   | management API base URL                  |
-| `--token`   | `QUALITHM_API_TOKEN` | member API token (`qmt_…`)               |
+| `--token`   | `QUALITHM_API_TOKEN` | member API token (`qm_tok_…`)               |
 | `--team`    | `QUALITHM_TEAM`      | team to act on (defaults to the token's) |
 | `--version` | —                    | print version and exit                   |
 | `--help`    | —                    | print usage and exit                     |
@@ -164,7 +164,7 @@ weekly against sandbox and files a deduped issue on failure.
 
 ```bash
 go build -o /tmp/qualithm-mcp ./cmd/qualithm-mcp
-go run ./cmd/agent-eval -server-bin /tmp/qualithm-mcp -token qmt_...
+go run ./cmd/agent-eval -server-bin /tmp/qualithm-mcp -token qm_tok_...
 ```
 
 ### Linting & Formatting

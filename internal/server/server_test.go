@@ -15,7 +15,7 @@ import (
 	operator "github.com/qualithm/operator-go"
 )
 
-const tok = "qmt_selector.verifier"
+const tok = "qm_tok_selector.verifier"
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
 
