@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/eclipse/paho.golang/packets"
@@ -90,13 +91,50 @@ func dialMQTT(ctx context.Context, broker endpoint) (mqttSession, error) {
 	if err != nil {
 		return nil, err
 	}
-	return paho.NewClient(paho.ClientConfig{Conn: packets.NewThreadSafeConn(conn)}), nil
+	s := &pahoSession{}
+	s.Client = paho.NewClient(paho.ClientConfig{
+		Conn:               packets.NewThreadSafeConn(conn),
+		PacketTimeout:      20 * time.Second,
+		OnServerDisconnect: s.serverDisconnected,
+	})
+	return s, nil
 }
 
-// RefusedError is a CONNACK or PUBACK the broker answered with a failure
+// pahoSession is a paho client that remembers why the broker disconnected it,
+// so a publish the broker refuses with DISCONNECT rather than PUBACK is still
+// named.
+type pahoSession struct {
+	*paho.Client
+	mu           sync.Mutex
+	disconnected *paho.Disconnect
+}
+
+func (s *pahoSession) serverDisconnected(d *paho.Disconnect) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.disconnected = d
+}
+
+// Publish publishes as paho does, but reports a server DISCONNECT that ended
+// the publish as its refusal.
+func (s *pahoSession) Publish(ctx context.Context, p *paho.Publish) (*paho.PublishResponse, error) {
+	res, err := s.Client.Publish(ctx, p)
+	if err != nil && res == nil {
+		s.mu.Lock()
+		d := s.disconnected
+		s.mu.Unlock()
+		if refused := disconnectRefusal(d); refused != nil {
+			return nil, refused
+		}
+	}
+	return res, err
+}
+
+// RefusedError is a CONNACK, PUBACK or DISCONNECT the broker answered with a failure
 // reason code (0x80 and above).
 type RefusedError struct {
-	// Packet is the acknowledgement that carried the refusal: CONNACK or PUBACK.
+	// Packet is the packet that carried the refusal: CONNACK, PUBACK or
+	// DISCONNECT.
 	Packet string
 	// Code is the MQTT 5 reason code.
 	Code byte
@@ -176,6 +214,19 @@ func connackRefusal(ack *paho.Connack) error {
 	refused := &RefusedError{Packet: "CONNACK", Code: ack.ReasonCode}
 	if ack.Properties != nil {
 		refused.Reason = ack.Properties.ReasonString
+	}
+	return refused
+}
+
+// disconnectRefusal names a server DISCONNECT with a failure reason code, or
+// returns nil.
+func disconnectRefusal(d *paho.Disconnect) error {
+	if d == nil || d.ReasonCode < 0x80 {
+		return nil
+	}
+	refused := &RefusedError{Packet: "DISCONNECT", Code: d.ReasonCode}
+	if d.Properties != nil {
+		refused.Reason = d.Properties.ReasonString
 	}
 	return refused
 }

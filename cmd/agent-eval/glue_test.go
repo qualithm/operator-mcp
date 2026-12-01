@@ -343,3 +343,24 @@ func TestMQTTPublisherDialFailure(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestDisconnectRefusal(t *testing.T) {
+	if disconnectRefusal(nil) != nil || disconnectRefusal(&paho.Disconnect{ReasonCode: 0}) != nil {
+		t.Fatal("want no refusal for a normal disconnect")
+	}
+	err := disconnectRefusal(&paho.Disconnect{ReasonCode: 0x97, Properties: &paho.DisconnectProperties{ReasonString: "quota exceeded"}})
+	if err == nil || err.Error() != "mqtt DISCONNECT refused: reason code 0x97: quota exceeded" {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestPahoSessionNamesADisconnect(t *testing.T) {
+	// A client with no connection fails to publish; the broker's DISCONNECT recorded before it names why.
+	s := &pahoSession{Client: paho.NewClient(paho.ClientConfig{})}
+	s.serverDisconnected(&paho.Disconnect{ReasonCode: 0x99})
+	_, err := s.Publish(context.Background(), &paho.Publish{Topic: "telemetry", QoS: 1})
+	var refused *RefusedError
+	if !errors.As(err, &refused) || refused.Packet != "DISCONNECT" || refused.Code != 0x99 {
+		t.Fatalf("err = %v", err)
+	}
+}
