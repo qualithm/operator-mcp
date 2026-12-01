@@ -38,7 +38,7 @@ type UpdateDeviceInput struct {
 	DeviceID string `json:"deviceId" jsonschema:"id of the device to update"`
 	Name     string `json:"name,omitempty" jsonschema:"new device name"`
 	ScopeID  string `json:"scopeId,omitempty" jsonschema:"id of the scope to move the device into"`
-	Parked   *bool  `json:"parked,omitempty" jsonschema:"true to park the device: it stops connecting and counting against the active-device limit, while its credentials and history survive; false to return it to active"`
+	Parked   *bool  `json:"parked,omitempty" jsonschema:"true to park the device: it stops connecting or writing until a member unparks it, and its credentials and history stay; false to return it to active"`
 	DryRun   bool   `json:"dryRun,omitempty" jsonschema:"plan the mutation without applying it"`
 }
 
