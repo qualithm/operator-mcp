@@ -433,7 +433,7 @@
     {
       "method": "GET",
       "path": "/v1/account/sessions",
-      "tool": "list_sessions"
+      "noTool": "human-only"
     },
     {
       "method": "DELETE",
@@ -443,7 +443,7 @@
     {
       "method": "GET",
       "path": "/v1/account/sessions/:sessionId",
-      "tool": "get_session"
+      "noTool": "human-only"
     },
     {
       "method": "GET",
@@ -483,7 +483,7 @@
     {
       "method": "POST",
       "path": "/v1/teams",
-      "tool": "create_team"
+      "noTool": "human-only"
     },
     {
       "method": "DELETE",
