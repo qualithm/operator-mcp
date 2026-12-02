@@ -20,7 +20,7 @@ results.
   intended request is reported without being sent.
 - **Stable error codes** — failures carry a code mirroring the CLI's exit-code contract (`auth`,
   `not_found`, `conflict`, `rate_limited`, `unavailable`, `api`, `error`).
-- **Bearer auth** — authenticates with a member API token (prefix `qmt_`).
+- **Bearer auth** — authenticates with a member API token (prefix `qm_tok_`).
 
 ## Installation
 
@@ -36,13 +36,13 @@ docker pull ghcr.io/qualithm/operator-mcp:latest
 
 ## Quick Start
 
-The server authenticates with a member API token (prefix `qmt_`). Provide it via `--token` or the
+The server authenticates with a member API token (prefix `qm_tok_`). Provide it via `--token` or the
 `QUALITHM_API_TOKEN` environment variable; point at an environment with `--url` or
 `QUALITHM_API_URL` (defaults to `https://api.qualithm.com`). It speaks the Model Context Protocol
 over stdio.
 
 ```bash
-export QUALITHM_API_TOKEN=qmt_...
+export QUALITHM_API_TOKEN=qm_tok_...
 qualithm-mcp
 ```
 
@@ -54,7 +54,7 @@ Register it with an MCP-capable agent, for example:
     "qualithm-operator": {
       "command": "qualithm-mcp",
       "env": {
-        "QUALITHM_API_TOKEN": "qmt_..."
+        "QUALITHM_API_TOKEN": "qm_tok_..."
       }
     }
   }
@@ -64,7 +64,7 @@ Register it with an MCP-capable agent, for example:
 | Flag        | Env                  | Description                              |
 | ----------- | -------------------- | ---------------------------------------- |
 | `--url`     | `QUALITHM_API_URL`   | management API base URL                  |
-| `--token`   | `QUALITHM_API_TOKEN` | member API token (`qmt_…`)               |
+| `--token`   | `QUALITHM_API_TOKEN` | member API token (`qm_tok_…`)               |
 | `--team`    | `QUALITHM_TEAM`      | team to act on (defaults to the token's) |
 | `--version` | —                    | print version and exit                   |
 | `--help`    | —                    | print usage and exit                     |
@@ -79,12 +79,12 @@ Register it with an MCP-capable agent, for example:
 | devices             | `list_devices` · `get_device` · `create_device` · `update_device` · `delete_device`                                                                                                                                                           |
 | device commands     | `list_device_commands` · `send_device_command` · `get_device_capabilities`                                                                                                                                                                    |
 | scopes              | `list_scopes` · `get_scope` · `create_scope` · `update_scope` · `delete_scope` · `list_scope_devices`                                                                                                                                         |
-| teams               | `list_teams` · `create_team` · `get_team` · `update_team` · `delete_team` · `get_team_device_state`                                                                                                                                           |
+| teams               | `list_teams` · `get_team` · `update_team` · `delete_team` · `get_team_device_state`                                                                                                                                           |
 | members & invites   | `list_team_members` · `add_team_member` · `get_team_member` · `update_team_member` · `remove_team_member` · `list_team_invites` · `create_team_invite` · `resend_team_invite` · `revoke_team_invite` · `lookup_invite` · `accept_invite`      |
 | automations         | `list_automations` · `create_automation` · `get_automation` · `update_automation` · `delete_automation` · `run_automation` · `list_automation_runs` · `list_automation_templates` · `list_team_automation_templates` · `test_automation` · `trigger_automation` · `create_automation_trigger_secret` |
 | dashboards          | `list_dashboards` · `create_dashboard` · `get_dashboard` · `update_dashboard` · `delete_dashboard`                                                                                                                                            |
 | observability       | `get_telemetry` · `stream_events` · `get_usage` · `get_audit_log`                                                                                                                                                                             |
-| account             | `get_account` · `list_capabilities` · `list_roles` · `list_sessions` · `get_session` · `get_communication_preferences` · `list_zones`                                                                                                         |
+| account             | `get_account` · `list_capabilities` · `list_roles` · `get_communication_preferences` · `list_zones`                                                                                                         |
 | api tokens          | `list_api_tokens` · `revoke_api_token`                                                                                                                                                                                                        |
 | billing (read-only) | `get_billing_summary` · `list_invoices` · `preview_tier_change`                                                                                                                                                                               |
 
@@ -164,7 +164,7 @@ weekly against sandbox and files a deduped issue on failure.
 
 ```bash
 go build -o /tmp/qualithm-mcp ./cmd/qualithm-mcp
-go run ./cmd/agent-eval -server-bin /tmp/qualithm-mcp -token qmt_...
+go run ./cmd/agent-eval -server-bin /tmp/qualithm-mcp -token qm_tok_...
 ```
 
 ### Linting & Formatting

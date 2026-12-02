@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	mqtt "github.com/eclipse/paho.mqtt.golang"
+	"github.com/eclipse/paho.golang/paho"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -68,7 +68,7 @@ func TestClaim(t *testing.T) {
 	defer srv.Close()
 
 	p := &httpProvisioner{baseURL: srv.URL + "/", http: srv.Client()}
-	cred, err := p.claim(context.Background(), "qmc_code", "agent-eval")
+	cred, err := p.claim(context.Background(), "qm_clm_code", "agent-eval")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestClaimFailures(t *testing.T) {
 	}))
 	defer srv.Close()
 	p := &httpProvisioner{baseURL: srv.URL, http: srv.Client()}
-	_, err := p.claim(context.Background(), "qmc_bad", "agent-eval")
+	_, err := p.claim(context.Background(), "qm_clm_bad", "agent-eval")
 	if err == nil || !strings.Contains(err.Error(), "Invalid or expired claim code") {
 		t.Fatalf("err = %v", err)
 	}
@@ -96,13 +96,13 @@ func TestClaimFailures(t *testing.T) {
 	}))
 	defer srv2.Close()
 	p = &httpProvisioner{baseURL: srv2.URL, http: srv2.Client()}
-	if _, err := p.claim(context.Background(), "qmc_bad", "agent-eval"); err == nil {
+	if _, err := p.claim(context.Background(), "qm_clm_bad", "agent-eval"); err == nil {
 		t.Fatal("want decode error")
 	}
 
 	// An unreachable endpoint errors instead of hanging.
 	p = &httpProvisioner{baseURL: "http://127.0.0.1:1", http: &http.Client{Timeout: time.Second}}
-	if _, err := p.claim(context.Background(), "qmc_bad", "agent-eval"); err == nil {
+	if _, err := p.claim(context.Background(), "qm_clm_bad", "agent-eval"); err == nil {
 		t.Fatal("want transport error")
 	}
 }
@@ -156,7 +156,7 @@ func TestConnectMCPServer(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	tools, cleanup, err := connectMCPServer(ctx, bin, []string{"QUALITHM_API_TOKEN=qmt_selector.verifier"})
+	tools, cleanup, err := connectMCPServer(ctx, bin, []string{"QUALITHM_API_TOKEN=qm_tok_selector.verifier"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,56 +223,144 @@ func TestPublishReadingNamesTheFailedPublish(t *testing.T) {
 	}
 }
 
-// fakeToken is an MQTT token that has already completed, or never does.
-type fakeToken struct {
-	mqtt.Token
-	done bool
-	err  error
+// fakeSession records what the eval publishes. A publish on stuck never
+// completes; refuseConnect and refusePublish answer with failure reason codes.
+type fakeSession struct {
+	topics        []string
+	stuck         string
+	refuseConnect *paho.Connack
+	refusePublish map[string]*paho.PublishResponse
+	connectErr    error
+	disconnected  bool
 }
 
-func (t fakeToken) WaitTimeout(time.Duration) bool { return t.done }
-func (t fakeToken) Error() error                   { return t.err }
-
-// fakeMQTT records what the eval publishes; publishes on stuck never complete.
-type fakeMQTT struct {
-	mqtt.Client
-	topics []string
-	stuck  string
-}
-
-func (c *fakeMQTT) Connect() mqtt.Token { return fakeToken{done: true} }
-func (c *fakeMQTT) Disconnect(uint)     {}
-func (c *fakeMQTT) Publish(topic string, qos byte, _ bool, _ any) mqtt.Token {
-	if qos != 1 {
-		return fakeToken{done: true, err: errors.New("want QoS 1")}
+func (c *fakeSession) Connect(context.Context, *paho.Connect) (*paho.Connack, error) {
+	if c.refuseConnect != nil {
+		return c.refuseConnect, errors.New("failed to connect to server")
 	}
-	c.topics = append(c.topics, topic)
-	return fakeToken{done: topic != c.stuck}
+	if c.connectErr != nil {
+		return nil, c.connectErr
+	}
+	return &paho.Connack{}, nil
+}
+
+func (c *fakeSession) Disconnect(*paho.Disconnect) error {
+	c.disconnected = true
+	return nil
+}
+
+func (c *fakeSession) Publish(ctx context.Context, p *paho.Publish) (*paho.PublishResponse, error) {
+	if p.QoS != 1 {
+		return nil, errors.New("want QoS 1")
+	}
+	c.topics = append(c.topics, p.Topic)
+	if refused := c.refusePublish[p.Topic]; refused != nil {
+		return refused, errors.New("error publishing")
+	}
+	if p.Topic == c.stuck {
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}
+	return &paho.PublishResponse{}, nil
+}
+
+func publisherFor(session *fakeSession) *mqttPublisher {
+	return &mqttPublisher{dial: func(context.Context, endpoint) (mqttSession, error) { return session, nil }}
 }
 
 func TestMQTTPublisherDeclaresThenPublishes(t *testing.T) {
-	client := &fakeMQTT{}
-	p := &mqttPublisher{newClient: func(*mqtt.ClientOptions) mqtt.Client { return client }}
+	session := &fakeSession{}
 	cred := claimResult{DeviceID: "dev_1", Secret: "s"}
-	if err := p.publishTelemetry(context.Background(), cred, endpoint{Host: "broker", Port: 8883}, "agent_eval", 1, 1); err != nil {
+	broker := endpoint{Host: "broker", Port: 8883}
+	if err := publisherFor(session).publishTelemetry(context.Background(), cred, broker, "agent_eval", 1, 1); err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(client.topics, []string{"capabilities", "telemetry"}) {
-		t.Fatalf("topics = %v", client.topics)
-	}
-
-	// A publish the broker never acknowledges fails by name.
-	client = &fakeMQTT{stuck: "telemetry"}
-	err := p.publishTelemetry(context.Background(), cred, endpoint{Host: "broker", Port: 8883}, "agent_eval", 1, 1)
-	if err == nil || err.Error() != "publish telemetry: mqtt publish timed out" {
-		t.Fatalf("err = %v", err)
+	if !reflect.DeepEqual(session.topics, []string{"capabilities", "telemetry"}) || !session.disconnected {
+		t.Fatalf("topics = %v, disconnected = %v", session.topics, session.disconnected)
 	}
 
 	// A cancelled run reports the cancellation once the reading is out.
-	client = &fakeMQTT{}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if err := p.publishTelemetry(ctx, cred, endpoint{Host: "broker", Port: 8883}, "agent_eval", 1, 1); !errors.Is(err, context.Canceled) {
+	if err := publisherFor(&fakeSession{}).publishTelemetry(ctx, cred, broker, "agent_eval", 1, 1); !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestMQTTPublisherNamesARefusal(t *testing.T) {
+	cred := claimResult{DeviceID: "dev_1", Secret: "s"}
+	broker := endpoint{Host: "broker", Port: 8883}
+	cases := []struct {
+		name    string
+		session *fakeSession
+		want    string
+	}{
+		{
+			name: "puback with reason string",
+			session: &fakeSession{refusePublish: map[string]*paho.PublishResponse{
+				"telemetry": {ReasonCode: 0x83, Properties: &paho.PublishResponseProperties{ReasonString: "capability manifest missing"}},
+			}},
+			want: "publish telemetry: mqtt PUBACK refused: reason code 0x83: capability manifest missing",
+		},
+		{
+			name: "puback with no reason string",
+			session: &fakeSession{refusePublish: map[string]*paho.PublishResponse{
+				"capabilities": {ReasonCode: 0x97},
+			}},
+			want: "declare capabilities: mqtt PUBACK refused: reason code 0x97",
+		},
+		{
+			name: "connack",
+			session: &fakeSession{refuseConnect: &paho.Connack{
+				ReasonCode: 0x86, Properties: &paho.ConnackProperties{ReasonString: "bad user name or password"},
+			}},
+			want: "mqtt CONNACK refused: reason code 0x86: bad user name or password",
+		},
+		{
+			name:    "connect error",
+			session: &fakeSession{connectErr: errors.New("eof")},
+			want:    "mqtt connect: eof",
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			err := publisherFor(c.session).publishTelemetry(context.Background(), cred, broker, "agent_eval", 1, 1)
+			if err == nil || err.Error() != c.want {
+				t.Fatalf("err = %v, want %q", err, c.want)
+			}
+			var refused *RefusedError
+			if strings.Contains(c.want, "refused") && !errors.As(err, &refused) {
+				t.Fatalf("err %v is not a RefusedError", err)
+			}
+		})
+	}
+}
+
+func TestMQTTPublisherDialFailure(t *testing.T) {
+	p := &mqttPublisher{dial: func(context.Context, endpoint) (mqttSession, error) { return nil, errors.New("no route") }}
+	err := p.publishTelemetry(context.Background(), claimResult{DeviceID: "dev_1"}, endpoint{Host: "b", Port: 1}, "agent_eval", 1, 1)
+	if err == nil || err.Error() != "mqtt connect: no route" {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestDisconnectRefusal(t *testing.T) {
+	if disconnectRefusal(nil) != nil || disconnectRefusal(&paho.Disconnect{ReasonCode: 0}) != nil {
+		t.Fatal("want no refusal for a normal disconnect")
+	}
+	err := disconnectRefusal(&paho.Disconnect{ReasonCode: 0x97, Properties: &paho.DisconnectProperties{ReasonString: "quota exceeded"}})
+	if err == nil || err.Error() != "mqtt DISCONNECT refused: reason code 0x97: quota exceeded" {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestPahoSessionNamesADisconnect(t *testing.T) {
+	// A client with no connection fails to publish; the broker's DISCONNECT recorded before it names why.
+	s := &pahoSession{Client: paho.NewClient(paho.ClientConfig{})}
+	s.serverDisconnected(&paho.Disconnect{ReasonCode: 0x99})
+	_, err := s.Publish(context.Background(), &paho.Publish{Topic: "telemetry", QoS: 1})
+	var refused *RefusedError
+	if !errors.As(err, &refused) || refused.Packet != "DISCONNECT" || refused.Code != 0x99 {
 		t.Fatalf("err = %v", err)
 	}
 }

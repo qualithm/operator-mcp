@@ -14,12 +14,6 @@ type ListTeamsInput struct {
 	Limit  int    `json:"limit,omitempty" jsonschema:"page size; 0 uses the server default"`
 }
 
-// CreateTeamInput creates a team. The platform assigns the initial name and
-// the caller becomes its owner.
-type CreateTeamInput struct {
-	DryRun bool `json:"dryRun,omitempty" jsonschema:"plan the mutation without applying it"`
-}
-
 // GetTeamInput fetches a team: by default the one this server acts on.
 type GetTeamInput struct {
 	TeamID string `json:"teamId,omitempty" jsonschema:"id of the team to fetch; empty means the team this server acts on"`
@@ -49,10 +43,6 @@ func (s *Server) registerTeams(srv *mcp.Server) {
 		Description: "List the teams the token's member belongs to. Pass the result's nextCursor back as cursor for the next page; it is null on the last page.",
 	}, s.listTeams, false)
 	addTool(s, srv, &mcp.Tool{
-		Name:        "create_team",
-		Description: "Create a team with the caller as owner. The platform assigns the initial name; rename it with update_team.",
-	}, s.createTeam, true)
-	addTool(s, srv, &mcp.Tool{
 		Name:        "get_team",
 		Description: "Fetch a team with your role and the permissions you hold in it, so you can check before acting. Without an id, it's the team this server acts on.",
 	}, s.getTeam, false)
@@ -80,18 +70,6 @@ func (s *Server) listTeams(ctx context.Context, _ *mcp.CallToolRequest, in ListT
 		return fail(err)
 	}
 	return ok(page)
-}
-
-func (s *Server) createTeam(ctx context.Context, _ *mcp.CallToolRequest, in CreateTeamInput) (*mcp.CallToolResult, Result, error) {
-	c, err := s.newClient(in.DryRun)
-	if err != nil {
-		return fail(err)
-	}
-	t, err := c.CreateTeam(ctx)
-	if err != nil {
-		return fail(err)
-	}
-	return ok(t)
 }
 
 func (s *Server) getTeam(ctx context.Context, _ *mcp.CallToolRequest, in GetTeamInput) (*mcp.CallToolResult, Result, error) {

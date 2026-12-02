@@ -84,7 +84,7 @@ func (p *recordingPublisher) publishTelemetry(_ context.Context, _ claimResult, 
 
 var scopesWithOne = respond(map[string]any{"items": []map[string]any{{"id": "sco_1"}}})
 
-var enrollmentOK = respond(map[string]any{"enrollment": map[string]any{"id": "enr_1"}, "code": "qmc_code"})
+var enrollmentOK = respond(map[string]any{"enrollment": map[string]any{"id": "enr_1"}, "code": "qm_clm_code"})
 
 var deleteOK = respond(nil)
 
@@ -194,7 +194,7 @@ func TestRunCreatesScopeWhenNone(t *testing.T) {
 			if args["scopeId"] != "sco_new" {
 				return nil, fmt.Errorf("wrong scope %v", args["scopeId"])
 			}
-			return map[string]any{"enrollment": map[string]any{"id": "enr_1"}, "code": "qmc_code"}, nil
+			return map[string]any{"enrollment": map[string]any{"id": "enr_1"}, "code": "qm_clm_code"}, nil
 		},
 		"get_telemetry": func(map[string]any) (any, error) {
 			return []map[string]any{{"ts": 1, "value": publishedValue}}, nil
@@ -235,7 +235,7 @@ func TestRunCreatesScopeInAnOpenZone(t *testing.T) {
 			if args["scopeId"] != "sco_new" {
 				return nil, fmt.Errorf("wrong scope %v", args["scopeId"])
 			}
-			return map[string]any{"enrollment": map[string]any{"id": "enr_1"}, "code": "qmc_code"}, nil
+			return map[string]any{"enrollment": map[string]any{"id": "enr_1"}, "code": "qm_clm_code"}, nil
 		},
 		"get_telemetry": func(map[string]any) (any, error) {
 			return []map[string]any{{"ts": 1, "value": publishedValue}}, nil
