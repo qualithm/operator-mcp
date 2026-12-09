@@ -252,6 +252,21 @@ func TestCreateAuthorityApplied(t *testing.T) {
 	}
 }
 
+func TestCreateAuthorityDefaultsToPlatform(t *testing.T) {
+	rec := &record{}
+	s := testServer(t, 201, envelope(`{"id":"auth_1","name":"ca","kind":"platform"}`), rec)
+	res, out, err := s.createAuthority(ctx(), nil, CreateAuthorityInput{Name: "ca"})
+	if err != nil || res != nil || !out.OK {
+		t.Fatalf("res=%v out=%+v err=%v", res, out, err)
+	}
+	if !strings.Contains(rec.body, `"kind":"platform"`) {
+		t.Fatalf("body missing platform kind: %s", rec.body)
+	}
+	if strings.Contains(rec.body, "certificatePem") {
+		t.Fatalf("body carries a certificate: %s", rec.body)
+	}
+}
+
 func TestMutationsApplied(t *testing.T) {
 	s := testServer(t, 200, envelope(`{"id":"x"}`), nil)
 	checks := []struct {
