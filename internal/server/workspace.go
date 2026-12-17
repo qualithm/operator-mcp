@@ -14,7 +14,7 @@ type GetAccountInput struct{}
 // ListCapabilitiesInput lists device capabilities across the team.
 type ListCapabilitiesInput struct {
 	Cursor string `json:"cursor,omitempty" jsonschema:"the nextCursor from the previous page; empty for the first page"`
-	Limit  int    `json:"limit,omitempty" jsonschema:"page size; 0 uses the server default"`
+	Limit  int    `json:"limit,omitempty" jsonschema:"page size, 1 to 100; 0 uses the server default"`
 	Type   string `json:"type,omitempty" jsonschema:"filter by capability type: onoff, range, enum, trigger, or sensor"`
 	Tag    string `json:"tag,omitempty" jsonschema:"filter by capability tag"`
 	Key    string `json:"key,omitempty" jsonschema:"filter by capability key"`
@@ -23,7 +23,7 @@ type ListCapabilitiesInput struct {
 // ListRolesInput lists the caller's team role assignments.
 type ListRolesInput struct {
 	Cursor string `json:"cursor,omitempty" jsonschema:"the nextCursor from the previous page; empty for the first page"`
-	Limit  int    `json:"limit,omitempty" jsonschema:"page size; 0 uses the server default"`
+	Limit  int    `json:"limit,omitempty" jsonschema:"page size, 1 to 100; 0 uses the server default"`
 }
 
 // GetCommunicationPreferencesInput reads the caller's notification
@@ -69,6 +69,9 @@ func (s *Server) getAccount(ctx context.Context, _ *mcp.CallToolRequest, _ GetAc
 }
 
 func (s *Server) listCapabilities(ctx context.Context, _ *mcp.CallToolRequest, in ListCapabilitiesInput) (*mcp.CallToolResult, Result, error) {
+	if err := checkLimit(in.Limit); err != nil {
+		return fail(err)
+	}
 	c, err := s.newClient(false)
 	if err != nil {
 		return fail(err)
@@ -87,6 +90,9 @@ func (s *Server) listCapabilities(ctx context.Context, _ *mcp.CallToolRequest, i
 }
 
 func (s *Server) listRoles(ctx context.Context, _ *mcp.CallToolRequest, in ListRolesInput) (*mcp.CallToolResult, Result, error) {
+	if err := checkLimit(in.Limit); err != nil {
+		return fail(err)
+	}
 	c, err := s.newClient(false)
 	if err != nil {
 		return fail(err)

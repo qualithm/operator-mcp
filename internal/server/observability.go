@@ -35,7 +35,7 @@ type GetUsageInput struct{}
 // GetAuditLogInput lists audit-trail events for the token's team.
 type GetAuditLogInput struct {
 	Cursor string `json:"cursor,omitempty" jsonschema:"the nextCursor from the previous page; empty for the first page"`
-	Limit  int    `json:"limit,omitempty" jsonschema:"page size; 0 uses the server default"`
+	Limit  int    `json:"limit,omitempty" jsonschema:"page size, 1 to 100; 0 uses the server default"`
 }
 
 func (s *Server) registerObservability(srv *mcp.Server) {
@@ -117,6 +117,9 @@ func (s *Server) getUsage(ctx context.Context, _ *mcp.CallToolRequest, _ GetUsag
 }
 
 func (s *Server) getAuditLog(ctx context.Context, _ *mcp.CallToolRequest, in GetAuditLogInput) (*mcp.CallToolResult, Result, error) {
+	if err := checkLimit(in.Limit); err != nil {
+		return fail(err)
+	}
 	c, err := s.newClient(false)
 	if err != nil {
 		return fail(err)

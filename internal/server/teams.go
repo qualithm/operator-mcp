@@ -11,7 +11,7 @@ import (
 // ListTeamsInput lists the teams the token's member belongs to.
 type ListTeamsInput struct {
 	Cursor string `json:"cursor,omitempty" jsonschema:"the nextCursor from the previous page; empty for the first page"`
-	Limit  int    `json:"limit,omitempty" jsonschema:"page size; 0 uses the server default"`
+	Limit  int    `json:"limit,omitempty" jsonschema:"page size, 1 to 100; 0 uses the server default"`
 }
 
 // GetTeamInput fetches a team: by default the one this server acts on.
@@ -61,6 +61,9 @@ func (s *Server) registerTeams(srv *mcp.Server) {
 }
 
 func (s *Server) listTeams(ctx context.Context, _ *mcp.CallToolRequest, in ListTeamsInput) (*mcp.CallToolResult, Result, error) {
+	if err := checkLimit(in.Limit); err != nil {
+		return fail(err)
+	}
 	c, err := s.newClient(false)
 	if err != nil {
 		return fail(err)
