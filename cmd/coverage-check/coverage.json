@@ -106,6 +106,16 @@
       "tool": "list_automation_runs"
     },
     {
+      "method": "GET",
+      "path": "/v1/teams/:teamId/automations/:automationId/runs/:runId",
+      "issue": 7383
+    },
+    {
+      "method": "POST",
+      "path": "/v1/teams/:teamId/automations/:automationId/runs/:runId/webhook-deliveries",
+      "issue": 7383
+    },
+    {
       "method": "POST",
       "path": "/v1/teams/:teamId/automations/test",
       "tool": "test_automation"
@@ -264,6 +274,11 @@
       "method": "GET",
       "path": "/v1/teams/:teamId/devices/:deviceId/commands",
       "tool": "list_device_commands"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/teams/:teamId/devices/:deviceId/commands/:commandId",
+      "issue": 7383
     },
     {
       "method": "POST",
