@@ -12,7 +12,7 @@ import (
 // ListAutomationsInput lists automations for the token's team.
 type ListAutomationsInput struct {
 	Cursor string `json:"cursor,omitempty" jsonschema:"the nextCursor from the previous page; empty for the first page"`
-	Limit  int    `json:"limit,omitempty" jsonschema:"page size; 0 uses the server default"`
+	Limit  int    `json:"limit,omitempty" jsonschema:"page size, 1 to 100; 0 uses the server default"`
 }
 
 // CreateAutomationInput creates an automation from a full payload, or from a
@@ -61,7 +61,7 @@ type RunAutomationInput struct {
 type ListAutomationRunsInput struct {
 	AutomationID string `json:"automationId" jsonschema:"id of the automation to list runs for"`
 	Cursor       string `json:"cursor,omitempty" jsonschema:"the nextCursor from the previous page; empty for the first page"`
-	Limit        int    `json:"limit,omitempty" jsonschema:"page size; 0 uses the server default"`
+	Limit        int    `json:"limit,omitempty" jsonschema:"page size, 1 to 100; 0 uses the server default"`
 }
 
 // ListAutomationTemplatesInput lists the template catalogue for a device.
@@ -157,6 +157,9 @@ func (s *Server) registerAutomations(srv *mcp.Server) {
 }
 
 func (s *Server) listAutomations(ctx context.Context, _ *mcp.CallToolRequest, in ListAutomationsInput) (*mcp.CallToolResult, Result, error) {
+	if err := checkLimit(in.Limit); err != nil {
+		return fail(err)
+	}
 	c, err := s.newClient(false)
 	if err != nil {
 		return fail(err)
@@ -282,6 +285,9 @@ func (s *Server) runAutomation(ctx context.Context, _ *mcp.CallToolRequest, in R
 }
 
 func (s *Server) listAutomationRuns(ctx context.Context, _ *mcp.CallToolRequest, in ListAutomationRunsInput) (*mcp.CallToolResult, Result, error) {
+	if err := checkLimit(in.Limit); err != nil {
+		return fail(err)
+	}
 	c, err := s.newClient(false)
 	if err != nil {
 		return fail(err)

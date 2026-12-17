@@ -12,7 +12,7 @@ type GetBillingSummaryInput struct{}
 // ListInvoicesInput lists the team's invoices.
 type ListInvoicesInput struct {
 	Cursor string `json:"cursor,omitempty" jsonschema:"the nextCursor from the previous page; empty for the first page"`
-	Limit  int    `json:"limit,omitempty" jsonschema:"page size; 0 uses the server default"`
+	Limit  int    `json:"limit,omitempty" jsonschema:"page size, 1 to 100; 0 uses the server default"`
 }
 
 // PreviewTierChangeInput prices a tier change without applying it.
@@ -50,6 +50,9 @@ func (s *Server) getBillingSummary(ctx context.Context, _ *mcp.CallToolRequest, 
 }
 
 func (s *Server) listInvoices(ctx context.Context, _ *mcp.CallToolRequest, in ListInvoicesInput) (*mcp.CallToolResult, Result, error) {
+	if err := checkLimit(in.Limit); err != nil {
+		return fail(err)
+	}
 	c, err := s.newClient(false)
 	if err != nil {
 		return fail(err)
