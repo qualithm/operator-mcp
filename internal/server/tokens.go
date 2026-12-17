@@ -9,7 +9,7 @@ import (
 // ListAPITokensInput lists member API tokens.
 type ListAPITokensInput struct {
 	Cursor string `json:"cursor,omitempty" jsonschema:"the nextCursor from the previous page; empty for the first page"`
-	Limit  int    `json:"limit,omitempty" jsonschema:"page size; 0 uses the server default"`
+	Limit  int    `json:"limit,omitempty" jsonschema:"page size, 1 to 100; 0 uses the server default"`
 }
 
 // RevokeAPITokenInput revokes a member API token.
@@ -30,6 +30,9 @@ func (s *Server) registerTokens(srv *mcp.Server) {
 }
 
 func (s *Server) listAPITokens(ctx context.Context, _ *mcp.CallToolRequest, in ListAPITokensInput) (*mcp.CallToolResult, Result, error) {
+	if err := checkLimit(in.Limit); err != nil {
+		return fail(err)
+	}
 	c, err := s.newClient(false)
 	if err != nil {
 		return fail(err)

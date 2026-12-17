@@ -12,7 +12,7 @@ import (
 type ListDevicesInput struct {
 	ScopeID string `json:"scopeId,omitempty" jsonschema:"only the devices directly in this scope, not in the scopes under it"`
 	Cursor  string `json:"cursor,omitempty" jsonschema:"the nextCursor from the previous page; empty for the first page"`
-	Limit   int    `json:"limit,omitempty" jsonschema:"page size; 0 uses the server default"`
+	Limit   int    `json:"limit,omitempty" jsonschema:"page size, 1 to 100; 0 uses the server default"`
 }
 
 // GetDeviceInput fetches a single device.
@@ -24,7 +24,7 @@ type GetDeviceInput struct {
 type ListScopeDevicesInput struct {
 	ScopeID string `json:"scopeId" jsonschema:"id of the scope whose subtree to list"`
 	Cursor  string `json:"cursor,omitempty" jsonschema:"the nextCursor from the previous page; empty for the first page"`
-	Limit   int    `json:"limit,omitempty" jsonschema:"page size; 0 uses the server default"`
+	Limit   int    `json:"limit,omitempty" jsonschema:"page size, 1 to 100; 0 uses the server default"`
 }
 
 // CreateDeviceInput creates a device in a scope.
@@ -76,6 +76,9 @@ func (s *Server) registerDevices(srv *mcp.Server) {
 }
 
 func (s *Server) listDevices(ctx context.Context, _ *mcp.CallToolRequest, in ListDevicesInput) (*mcp.CallToolResult, Result, error) {
+	if err := checkLimit(in.Limit); err != nil {
+		return fail(err)
+	}
 	c, err := s.newClient(false)
 	if err != nil {
 		return fail(err)
@@ -93,6 +96,9 @@ func (s *Server) listDevices(ctx context.Context, _ *mcp.CallToolRequest, in Lis
 }
 
 func (s *Server) listScopeDevices(ctx context.Context, _ *mcp.CallToolRequest, in ListScopeDevicesInput) (*mcp.CallToolResult, Result, error) {
+	if err := checkLimit(in.Limit); err != nil {
+		return fail(err)
+	}
 	c, err := s.newClient(false)
 	if err != nil {
 		return fail(err)
