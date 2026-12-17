@@ -11,7 +11,7 @@ import (
 // ListEnrollmentsInput lists claim codes.
 type ListEnrollmentsInput struct {
 	Cursor string `json:"cursor,omitempty" jsonschema:"the nextCursor from the previous page; empty for the first page"`
-	Limit  int    `json:"limit,omitempty" jsonschema:"page size; 0 uses the server default"`
+	Limit  int    `json:"limit,omitempty" jsonschema:"page size, 1 to 100; 0 uses the server default"`
 }
 
 // CreateEnrollmentInput creates a one-time claim code.
@@ -44,6 +44,9 @@ func (s *Server) registerEnrollments(srv *mcp.Server) {
 }
 
 func (s *Server) listEnrollments(ctx context.Context, _ *mcp.CallToolRequest, in ListEnrollmentsInput) (*mcp.CallToolResult, Result, error) {
+	if err := checkLimit(in.Limit); err != nil {
+		return fail(err)
+	}
 	c, err := s.newClient(false)
 	if err != nil {
 		return fail(err)

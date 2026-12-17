@@ -12,7 +12,7 @@ import (
 type ListScopesInput struct {
 	Zone   string `json:"zone,omitempty" jsonschema:"only the scopes in this device zone, e.g. de-fra-a"`
 	Cursor string `json:"cursor,omitempty" jsonschema:"the nextCursor from the previous page; empty for the first page"`
-	Limit  int    `json:"limit,omitempty" jsonschema:"page size; 0 uses the server default"`
+	Limit  int    `json:"limit,omitempty" jsonschema:"page size, 1 to 100; 0 uses the server default"`
 }
 
 // GetScopeInput fetches a single scope.
@@ -70,6 +70,9 @@ func (s *Server) registerScopes(srv *mcp.Server) {
 }
 
 func (s *Server) listScopes(ctx context.Context, _ *mcp.CallToolRequest, in ListScopesInput) (*mcp.CallToolResult, Result, error) {
+	if err := checkLimit(in.Limit); err != nil {
+		return fail(err)
+	}
 	c, err := s.newClient(false)
 	if err != nil {
 		return fail(err)

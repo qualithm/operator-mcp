@@ -12,7 +12,7 @@ import (
 type ListTeamMembersInput struct {
 	TeamID string `json:"teamId" jsonschema:"id of the team to list members for"`
 	Cursor string `json:"cursor,omitempty" jsonschema:"the nextCursor from the previous page; empty for the first page"`
-	Limit  int    `json:"limit,omitempty" jsonschema:"page size; 0 uses the server default"`
+	Limit  int    `json:"limit,omitempty" jsonschema:"page size, 1 to 100; 0 uses the server default"`
 }
 
 // AddTeamMemberInput accepts an invite addressed to the caller's email.
@@ -47,7 +47,7 @@ type RemoveTeamMemberInput struct {
 type ListTeamInvitesInput struct {
 	TeamID string `json:"teamId" jsonschema:"id of the team to list invites for"`
 	Cursor string `json:"cursor,omitempty" jsonschema:"the nextCursor from the previous page; empty for the first page"`
-	Limit  int    `json:"limit,omitempty" jsonschema:"page size; 0 uses the server default"`
+	Limit  int    `json:"limit,omitempty" jsonschema:"page size, 1 to 100; 0 uses the server default"`
 }
 
 // CreateTeamInviteInput invites email addresses to a team.
@@ -131,6 +131,9 @@ func (s *Server) registerMembers(srv *mcp.Server) {
 }
 
 func (s *Server) listTeamMembers(ctx context.Context, _ *mcp.CallToolRequest, in ListTeamMembersInput) (*mcp.CallToolResult, Result, error) {
+	if err := checkLimit(in.Limit); err != nil {
+		return fail(err)
+	}
 	c, err := s.newClient(false)
 	if err != nil {
 		return fail(err)
@@ -189,6 +192,9 @@ func (s *Server) removeTeamMember(ctx context.Context, _ *mcp.CallToolRequest, i
 }
 
 func (s *Server) listTeamInvites(ctx context.Context, _ *mcp.CallToolRequest, in ListTeamInvitesInput) (*mcp.CallToolResult, Result, error) {
+	if err := checkLimit(in.Limit); err != nil {
+		return fail(err)
+	}
 	c, err := s.newClient(false)
 	if err != nil {
 		return fail(err)
