@@ -5,7 +5,7 @@ go 1.26.9
 require (
 	github.com/eclipse/paho.golang v0.24.0
 	github.com/modelcontextprotocol/go-sdk v1.7.0
-	github.com/qualithm/operator-go v0.19.0
+	github.com/qualithm/operator-go v0.19.2
 )
 
 require (
